@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kharcha Tracker</title>
+<style>
+  :root {
+    --bg: #f5f4fa; --card: #ffffff; --ink: #1b1740; --muted: #6a678a; --line: #dedcee;
+    --accent: #e8a317; --accent-ink: #1b1740; --brand: #2e2a8c; --bad: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12102b; --card: #1c1a3d; --ink: #ecebff; --muted: #9a97c4; --line: #34316a;
+      --accent: #f2b73a; --accent-ink: #12102b; --brand: #9d98ff; --bad: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font: 800 2rem/1.1 Georgia, serif; margin: 0 0 4px; }
+  h2 { font: 700 1.15rem/1.2 Georgia, serif; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+  .total { background: var(--brand); color: #fff; border-radius: 10px; padding: 22px 24px; margin-bottom: 18px; }
+  @media (prefers-color-scheme: dark) { .total { color: var(--bg); } }
+  .total p { margin: 0; opacity: .85; }
+  .total strong { display: block; font: 800 2.6rem/1.1 Georgia, serif; font-variant-numeric: tabular-nums; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  form { display: grid; gap: 10px; }
+  label { font-weight: 600; font-size: .92rem; }
+  input, select { width: 100%; padding: 10px 12px; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; margin-top: 4px; }
+  button { font: inherit; font-weight: 700; padding: 11px 16px; border: 0; border-radius: 6px; cursor: pointer; background: var(--accent); color: var(--accent-ink); }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 600; }
+  button.x { background: transparent; color: var(--muted); padding: 2px 8px; font-size: 1.2rem; }
+  :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+  .cat { margin-bottom: 12px; }
+  .cat div { display: flex; justify-content: space-between; font-size: .95rem; }
+  .bar { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; margin-top: 4px; }
+  .bar span { display: block; height: 100%; background: var(--brand); border-radius: 5px; transition: width .3s; }
+  .tools { display: flex; gap: 8px; margin: 18px 0 8px; align-items: center; }
+  .tools select { margin: 0; max-width: 220px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li.item { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+  li.item:first-child { border-top: 0; }
+  .meta { flex: 1; min-width: 0; }
+  .meta b { display: block; overflow-wrap: anywhere; }
+  .meta small { color: var(--muted); }
+  .amt { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .empty { color: var(--muted); margin: 0; }
+  .wide { margin-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kharcha Tracker</h1>
+  <p class="sub">Apne rozana ke kharche likhein aur dekhein paisa kahan ja raha hai.</p>
+
+  <div class="total">
+    <p id="monthLabel">This month</p>
+    <strong id="monthTotal">Rs 0</strong>
+  </div>
+
+  <div class="grid">
+    <section aria-labelledby="h-add">
+      <h2 id="h-add">Add expense</h2>
+      <form id="form">
+        <label>Amount (Rs)
+          <input type="number" id="amount" min="1" step="1" required inputmode="numeric">
+        </label>
+        <label>Category
+          <select id="category">
+            <option>Food</option><option>Transport</option><option>Bills</option>
+            <option>Shopping</option><option>Health</option><option>Education</option><option>Other</option>
+          </select>
+        </label>
+        <label>Note
+          <input type="text" id="note" maxlength="60" placeholder="e.g. Lunch at office">
+        </label>
+        <label>Date
+          <input type="date" id="date" required>
+        </label>
+        <button type="submit">Save expense</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="h-cat">
+      <h2 id="h-cat">Where it went this month</h2>
+      <div id="cats"></div>
+      <p class="empty" id="catsEmpty">Abhi koi kharcha nahi. Pehla expense add karein.</p>
+    </section>
+  </div>
+
+  <section class="wide" aria-labelledby="h-list">
+    <h2 id="h-list">All expenses</h2>
+    <div class="tools">
+      <select id="filter" aria-label="Filter by category"><option value="">All categories</option></select>
+      <button class="ghost" id="csv" type="button">Download CSV</button>
+      <button class="ghost" id="reset" type="button">Delete all</button>
+    </div>
+    <ul id="list"></ul>
+    <p class="empty" id="listEmpty">Nothing to show.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var CATS = ["Food", "Transport", "Bills", "Shopping", "Health", "Education", "Other"];
+  var items = [];
+  try { items = JSON.parse(localStorage.getItem("kharcha.items") || "[]"); } catch (e) {}
+
+  function save() { try { localStorage.setItem("kharcha.items", JSON.stringify(items)); } catch (e) {} }
+  function rs(n) { return "Rs " + Number(n).toLocaleString("en-PK"); }
+  function today() { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+  function monthKey(s) { return s.slice(0, 7); }
+
+  $("date").value = today();
+  CATS.forEach(function (c) { var o = document.createElement("option"); o.value = c; o.textContent = c; $("filter").appendChild(o); });
+
+  function render() {
+    var now = today(), mk = monthKey(now);
+    var month = items.filter(function (i) { return monthKey(i.date) === mk; });
+    var total = month.reduce(function (s, i) { return s + i.amount; }, 0);
+    $("monthTotal").textContent = rs(total);
+    $("monthLabel").textContent = new Date().toLocaleString("en-US", { month: "long", year: "numeric" }) + " total";
+
+    var byCat = {};
+    month.forEach(function (i) { byCat[i.category] = (byCat[i.category] || 0) + i.amount; });
+    var keys = Object.keys(byCat).sort(function (a, b) { return byCat[b] - byCat[a]; });
+    var box = $("cats"); box.innerHTML = "";
+    keys.forEach(function (k) {
+      var pct = total ? Math.round(byCat[k] / total * 100) : 0;
+      var d = document.createElement("div"); d.className = "cat";
+      var row = document.createElement("div");
+      var a = document.createElement("span"); a.textContent = k + " (" + pct + "%)";
+      var b = document.createElement("span"); b.textContent = rs(byCat[k]);
+      row.appendChild(a); row.appendChild(b);
+      var bar = document.createElement("div"); bar.className = "bar";
+      var fill = document.createElement("span"); fill.style.width = pct + "%";
+      bar.appendChild(fill); d.appendChild(row); d.appendChild(bar); box.appendChild(d);
+    });
+    $("catsEmpty").style.display = keys.length ? "none" : "block";
+
+    var f = $("filter").value;
+    var shown = items.filter(function (i) { return !f || i.category === f; })
+      .sort(function (a, b) { return b.date.localeCompare(a.date) || b.id - a.id; });
+    var ul = $("list"); ul.innerHTML = "";
+    shown.forEach(function (i) {
+      var li = document.createElement("li"); li.className = "item";
+      var meta = document.createElement("div"); meta.className = "meta";
+      var b = document.createElement("b"); b.textContent = i.note || i.category;
+      var s = document.createElement("small"); s.textContent = i.category + " \u2022 " + i.date;
+      meta.appendChild(b); meta.appendChild(s);
+      var amt = document.createElement("span"); amt.className = "amt"; amt.textContent = rs(i.amount);
+      var x = document.createElement("button"); x.className = "x"; x.type = "button"; x.textContent = "\u00d7";
+      x.setAttribute("aria-label", "Delete expense " + (i.note || i.category));
+      x.addEventListener("click", function () { items = items.filter(function (y) { return y.id !== i.id; }); save(); render(); });
+      li.appendChild(meta); li.appendChild(amt); li.appendChild(x); ul.appendChild(li);
+    });
+    $("listEmpty").style.display = shown.length ? "none" : "block";
+  }
+
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var amt = parseInt($("amount").value, 10);
+    if (!amt || amt < 1) return;
+    items.push({ id: Date.now(), amount: amt, category: $("category").value, note: $("note").value.trim(), date: $("date").value });
+    save();
+    $("amount").value = ""; $("note").value = "";
+    render();
+    $("amount").focus();
+  });
+  $("filter").addEventListener("change", render);
+
+  $("reset").addEventListener("click", function () {
+    if (!window.confirm("Delete all expenses? This cannot be undone.")) return;
+    items = []; save(); render();
+  });
+
+  $("csv").addEventListener("click", function () {
+    var rows = ["date,category,note,amount"].concat(items.map(function (i) {
+      return [i.date, i.category, '"' + (i.note || "").replace(/"/g, '""') + '"', i.amount].join(",");
+    }));
+    var blob = new Blob([rows.join("\n")], { type: "text/csv" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "kharcha.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
+
